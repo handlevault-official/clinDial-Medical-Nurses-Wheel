@@ -2,6 +2,8 @@
 
 A single-file pastel nursing study and bedside tracking helper built with HTML, CSS, and vanilla JavaScript.
 
+**Live View:** [https://handlevault-official.github.io/magic-wheel-nurse-iv/](https://handlevault-official.github.io/magic-wheel-nurse-iv/)
+
 ## Included Features
 - **8 Interactive Magic Wheels**:
   1. **IV Start/End & gtt** — Estimate infusion end/next-bag time, gravity drip rate (`gtt/min`), 15-second drop count, and hourly rate (`mL/hr`).
@@ -17,7 +19,8 @@ A single-file pastel nursing study and bedside tracking helper built with HTML, 
 - **Shift History & Editable Vitals Log**: Track shift IV bags and medication rounds with low/due alerts (`⚠️`), plus add, filter, edit, or delete Bedroom and Private Room vitals in `localStorage`.
 
 ## Quick Start
-- Run `./run.sh` in a terminal, or open `nurse-dial-magic-wheel-quick-history.html` directly in any modern web browser.
+- Open the live view at [https://handlevault-official.github.io/magic-wheel-nurse-iv/](https://handlevault-official.github.io/magic-wheel-nurse-iv/), run `./run.sh` in a terminal, or open `nurse-dial-magic-wheel-quick-history.html` directly in any modern web browser.
 
 ## Study & Safety Disclaimer
 This tool is for personal study and bedside tracking assistance only. Always verify blood transfusion protocols, drip rates, medication calculations, pain assessments, vital signs, clinical orders, and patient care against official references, facility policies, and required independent double-checks.
+
