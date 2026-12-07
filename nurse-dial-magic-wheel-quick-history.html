@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nurse Dial Magic Wheel — Cute Pastel + Nurse Watch + Vitals Log + IV/Med Shift + BT & Pain/Nursing Wheel + Log History</title>
+<style>
+  :root {
+    --bg: #fff6f8;
+    --surface: #ffffff;
+    --surface-2: #fff0f4;
+    --ink: #3c2e35;
+    --muted: #846b77;
+    --accent: #e06d8b;
+    --accent-2: #8a6fd1;
+    --accent-soft: #ffe3eb;
+    --border: rgba(224, 109, 139, 0.22);
+    --shadow: 0 14px 32px rgba(224, 109, 139, 0.12);
+    --radius: 24px;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Trebuchet MS", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(circle at 12% 10%, #ffe8ef 0%, transparent 36%),
+      radial-gradient(circle at 88% 14%, #ece6ff 0%, transparent 38%),
+      radial-gradient(circle at 50% 95%, #e6f7f2 0%, transparent 42%),
+      var(--bg);
+    color: var(--ink);
+    padding: 16px;
+    line-height: 1.48;
+  }
+  .wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    gap: 14px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  h1, h2, h3 { margin: 0 0 8px; color: var(--ink); }
+  h1 { font-size: 1.35rem; letter-spacing: -0.01em; }
+  p { margin: 0 0 10px; color: var(--muted); font-size: 0.9rem; }
+  .note {
+    background: #fff9fb;
+    border: 1.5px dashed rgba(224, 109, 139, 0.35);
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 0.84rem;
+    color: var(--ink);
+  }
+
+  /* IV & Med Shift Warning Banners with ⚠️ at the end */
+  .iv-alert {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(135deg, #ffe1e8 0%, #ffd2df 100%);
+    border: 2px solid #e04872;
+    border-radius: 18px;
+    padding: 12px 16px;
+    margin-top: 10px;
+    color: #7a1432;
+    box-shadow: 0 10px 22px rgba(224, 72, 114, 0.2);
+    animation: ivPulse 1.4s ease-in-out infinite;
+  }
+  .iv-alert.show { display: flex; }
+  .iv-alert.due-soon {
+    background: linear-gradient(135deg, #fff3d6 0%, #ffe6b3 100%);
+    border-color: #d98218;
+    color: #6e3d04;
+    animation: none;
+  }
+  .med-alert {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(135deg, #f1ebff 0%, #e4d9ff 100%);
+    border: 2px solid #8a6fd1;
+    border-radius: 18px;
+    padding: 12px 16px;
+    margin-top: 10px;
+    color: #3f247a;
+    box-shadow: 0 10px 22px rgba(138, 111, 209, 0.16);
+  }
+  .med-alert.show { display: flex; }
+  .warn-tail {
+    font-size: 1.08rem;
+    font-weight: 900;
+    margin-left: 4px;
+    white-space: nowrap;
+  }
+  @keyframes ivPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.008); }
+  }
+
+  .dial-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button, select, input {
+    font: inherit;
+    padding: 8px 13px;
+    border-radius: 14px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink);
+    transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease;
+  }
+  button { cursor: pointer; font-weight: 700; }
+  button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px rgba(224, 109, 139, 0.15);
+  }
+  button:active { transform: scale(0.98); }
+  button.active {
+    background: linear-gradient(135deg, var(--accent), #f089a4);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 8px 18px rgba(224, 109, 139, 0.25);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.04fr 0.96fr;
+    gap: 14px;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .dial-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+  }
+  .pointer {
+    width: 0; height: 0;
+    border-left: 13px solid transparent;
+    border-right: 13px solid transparent;
+    border-top: 22px solid var(--accent);
+    filter: drop-shadow(0 4px 6px rgba(224, 109, 139, 0.28));
+    margin-bottom: -6px;
+    z-index: 3;
+  }
+  .dial {
+    width: 336px;
+    height: 336px;
+    max-width: 86vw;
+    max-height: 86vw;
+    border-radius: 50%;
+    border: 8px solid #fff;
+    outline: 3px solid rgba(224, 109, 139, 0.25);
+    box-shadow: 0 16px 34px rgba(224, 109, 139, 0.18), inset 0 0 0 2px rgba(255,255,255,0.7);
+    position: relative;
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .dial:active { cursor: grabbing; }
+  .tick-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform-origin: 0 0;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #3c2e35;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .tick-label span {
+    display: inline-block;
+    transform: translate(84px, -50%);
+    background: rgba(255, 255, 255, 0.82);
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .center-cap {
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #ffffff 0%, #fff4f7 100%);
+    border: 2.5px solid rgba(224, 109, 139, 0.32);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px;
+    z-index: 2;
+    box-shadow: 0 8px 18px rgba(224, 109, 139, 0.16);
+  }
+  .center-cap strong {
+    font-size: 0.96rem;
+    color: var(--accent);
+  }
+  .center-cap small {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .readout-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-top: 8px;
+  }
+  .readout-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    padding: 10px 12px;
+  }
+  .metric .k {
+    font-size: 0.75rem;
+    color: var(--muted);
+    display: block;
+  }
+  .metric .v {
+    font-size: 1.02rem;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  .input-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .input-row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  @media (max-width: 560px) {
+    .input-row, .input-row-2, .readout-grid { grid-template-columns: 1fr; }
+  }
+  label span {
+    display: block;
+    font-size: 0.76rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  input, select { width: 100%; }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 10px;
+  }
+  .preset-btn {
+    padding: 5px 12px;
+    font-size: 0.78rem;
+    border-radius: 999px;
+  }
+  .cheat-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 0.88rem;
+  }
+  .cheat-list li { margin-bottom: 6px; }
+  code {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 2px 6px;
+    border-radius: 7px;
+    font-size: 0.84em;
+    color: var(--accent-2);
+    font-weight: 700;
+  }
+
+  /* Bongga Nurse Watch Dial */
+  .watch-showcase {
+    background: linear-gradient(155deg, #fff5f8 0%, #f5efff 55%, #e8fbf5 100%);
+    border: 1.5px solid rgba(224, 109, 139, 0.28);
+    border-radius: 22px;
+    padding: 16px;
+    margin-top: 12px;
+  }
+  .watch-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .watch-body-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .watch-clip {
+    background: linear-gradient(135deg, #e06d8b, #9c7ae8);
+    color: #fff;
+    font-size: 0.74rem;
+    font-weight: 800;
+    padding: 4px 14px;
+    border-radius: 999px;
+    box-shadow: 0 6px 14px rgba(156, 122, 232, 0.24);
+  }
+  .nurse-watch {
+    width: 236px;
+    height: 236px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 25%, #ffffff 0%, #fff7fa 68%, #f4ecff 100%);
+    border: 7px solid #ffffff;
+    outline: 3.5px solid rgba(224, 109, 139, 0.34);
+    box-shadow:
+      0 14px 28px rgba(138, 111, 209, 0.2),
+      inset 0 0 0 2px rgba(224, 109, 139, 0.16);
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  .watch-ring-marks {
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    border: 1.5px dashed rgba(138, 111, 209, 0.35);
+    pointer-events: none;
+  }
+  .watch-hand {
+    position: absolute;
+    bottom: 50%;
+    left: 50%;
+    transform-origin: 50% 100%;
+    border-radius: 999px;
+    pointer-events: none;
+  }
+  .watch-hand.hour {
+    width: 6px;
+    height: 54px;
+    margin-left: -3px;
+    background: #3c2e35;
+    z-index: 2;
+  }
+  .watch-hand.minute {
+    width: 4px;
+    height: 76px;
+    margin-left: -2px;
+    background: var(--accent-2);
+    z-index: 3;
+  }
+  .watch-hand.second {
+    width: 2.5px;
+    height: 88px;
+    margin-left: -1.25px;
+    background: var(--accent);
+    z-index: 4;
+  }
+  .watch-center-pin {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2.5px solid #fff;
+    z-index: 5;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  .watch-digital {
+    text-align: center;
+    z-index: 1;
+    margin-top: 64px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px 10px;
+  }
+  .watch-digital strong {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--ink);
+  }
+  .watch-digital small {
+    font-size: 0.69rem;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .watch-tools {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  @media (max-width: 520px) {
+    .watch-tools { grid-template-columns: 1fr; }
+  }
+  .watch-box {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    padding: 10px 12px;
+  }
+  .watch-box small {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .watch-box strong {
+    font-size: 1.02rem;
+    color: var(--accent-2);
+  }
+  .watch-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .watch-btns button {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+  }
+
+  /* Vital Signs Tap Counter Section */
+  .vs-panel {
+    background: linear-gradient(180deg, #fff8fa 0%, #f7f3ff 100%);
+    border: 1.5px solid var(--border);
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+  .vs-mode-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0 10px;
+  }
+  .vs-big-tap {
+    width: 100%;
+    padding: 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #e06d8b, #9c7ae8);
+    color: #fff;
+    border: none;
+    font-size: 1rem;
+    font-weight: 800;
+    box-shadow: 0 10px 22px rgba(156, 122, 232, 0.24);
+  }
+  .vs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .vs-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  @media (max-width: 520px) {
+    .vs-stats { grid-template-columns: 1fr; }
+  }
+  .vs-stat {
+    background: #fff;
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 9px 10px;
+    text-align: center;
+  }
+  .vs-stat small {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .vs-stat strong {
+    font-size: 1.05rem;
+    color: var(--accent-2);
+  }
+  .vs-log {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.78rem;
+  }
+  .vs-chip {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 9px;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Shift IV & Medication History Section */
+  .shift-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 900px) {
+    .shift-grid { grid-template-columns: 1fr; }
+  }
+  .rec-form-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 8px 0;
+  }
+  @media (max-width: 620px) {
+    .rec-form-3 { grid-template-columns: 1fr; }
+  }
+  .status-pill {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.73rem;
+    font-weight: 800;
+  }
+  .st-low {
+    background: #ffe3eb;
+    color: #b82c53;
+  }
+  .st-ok {
+    background: #e3f7ef;
+    color: #1f7a56;
+  }
+  .st-done {
+    background: #ece6ff;
+    color: #5f43b2;
+  }
+
+  /* Editable Vitals History Log (Bedroom & Private Rooms) */
+  .log-form {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: 10px 0;
+  }
+  .log-form-2 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 780px) {
+    .log-form, .log-form-2 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .log-form, .log-form-2 { grid-template-columns: 1fr; }
+  }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin: 8px 0 12px;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    min-width: 680px;
+  }
+  th, td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(224, 109, 139, 0.14);
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--ink);
+    font-weight: 800;
+    font-size: 0.78rem;
+  }
+  .room-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+  .room-bedroom {
+    background: #ffe3eb;
+    color: #c74b6d;
+  }
+  .room-private {
+    background: #ece6ff;
+    color: #6b4fc2;
+  }
+  .mini-btn {
+    padding: 4px 9px;
+    font-size: 0.75rem;
+    border-radius: 10px;
+  }
+  .edit-input {
+    padding: 5px 7px;
+    font-size: 0.8rem;
+    border-radius: 9px;
+    width: 100%;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="header-badge">Nurse Dial Magic Wheel • BT IV Calc + Pain/Complaints + Nursing Mgmt + Log History + ⚠️ Alerts</div>
+    <h1>Nurse Dial Magic Wheel</h1>
+    <p>Cute pastel nurse dial suite with IV start/end &amp; drip rate, Medication Computation Magic Wheel, <strong>Blood Transfusion IV Computation Magic Wheel</strong>, OB/GYN dating, SBAR/ABG, <strong>Client Pain Tolerance / Other Complaints &amp; Nursing Management Magic Wheel</strong>, <strong>Log History Magic Wheel</strong>, Shift IV &amp; Medication history records, Bongga Nurse Watch, Vital Signs tap counter, and editable Bedroom/Private Room vitals log.</p>
+    <div class="note">
+      <strong>Study &amp; Safety Reminder:</strong> Personal study and bedside tracking helper only. Always verify blood transfusion compatibility/consent/protocols, IV drip rates, medication doses, pain assessments, nursing interventions, vital sign ranges, orders, and clinical care against official references, facility protocols, and required independent double-checks.
+    </div>
+
+    <!-- IV Bag Empty / Low Warning Banner with ⚠️ at the end -->
+    <div class="iv-alert" id="ivWarningBanner" role="alert">
+      <div>
+        <strong id="ivAlertTitle">IV Bag Status</strong>
+        <div id="ivAlertMsg" style="font-size:0.84rem;margin-top:2px;"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="mini-btn active" id="ivRefillNowBtn">Reset Start = Now</button>
+        <span class="warn-tail" aria-hidden="true">⚠️</span>
+      </div>
+    </div>
+
+    <!-- Shift IV & Medication Rounds Low/Due Warning Banner with ⚠️ at the end -->
+    <div class="med-alert" id="shiftLowBanner" role="alert">
+      <div>
+        <strong id="shiftLowTitle">Shift IV &amp; Medication Rounds Watch</strong>
+        <div id="shiftLowMsg" style="font-size:0.84rem;margin-top:2px;"></div>
+      </div>
+      <span class="warn-tail" aria-hidden="true">⚠️</span>
+    </div>
+
+        <div class="dial-tabs" id="dialTabs"></div>
+
+    <div class="readout-box" id="quickLogHistoryBox" style="margin-top:12px;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div>
+          <strong style="font-size:0.96rem;">Quick Check: Log History</strong>
+          <div id="quickHistoryLatestText" style="font-size:0.82rem;color:var(--muted);margin-top:2px;">Loading latest log summary...</div>
+        </div>
+        <div class="dial-tabs" id="quickHistoryTabs" style="margin-top:0;">
+          <button type="button" class="preset-btn active" data-qh="ALL">All Logs</button>
+          <button type="button" class="preset-btn" data-qh="Bedroom">Bedroom</button>
+          <button type="button" class="preset-btn" data-qh="Private Room">Priv. Room</button>
+          <button type="button" class="preset-btn" data-qh="Shift IV">Shift IV</button>
+          <button type="button" class="preset-btn" data-qh="Shift Meds">Shift Meds</button>
+        </div>
+      </div>
+      <div id="quickHistoryChips" class="vs-log" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2 id="dialTitle">Active Dial</h2>
+      <p id="dialDesc"></p>
+
+      <div class="dial-stage">
+        <div class="pointer" aria-hidden="true"></div>
+        <div class="dial" id="dial" role="slider" tabindex="0" aria-label="Turn cute nurse dial">
+          <div id="tickLabels" aria-hidden="true"></div>
+          <div class="center-cap" id="capBtn" title="Tap to advance 1 position">
+            <strong id="capMain">--</strong>
+            <small id="capSub">Turn dial</small>
+          </div>
+        </div>
+        <div class="dial-tabs" style="justify-content:center;margin-top:2px;">
+          <button type="button" id="prevBtn">-1 Step</button>
+          <button type="button" class="active" id="nextBtn">+1 Step</button>
+        </div>
+      </div>
+
+      <div class="readout-box">
+        <strong id="readoutTitle">Dial Readout</strong>
+        <p id="readoutNote" style="margin:4px 0 8px;"></p>
+        <div class="readout-grid" id="readoutGrid"></div>
+      </div>
+
+      <!-- Bongga Nurse Watch Dial -->
+      <div class="watch-showcase" aria-label="Bongga nurse watch dial">
+        <div class="watch-top">
+          <div>
+            <strong style="font-size:1rem;">Bongga Nurse Watch Dial</strong>
+            <div style="font-size:0.78rem;color:var(--muted);">Live analog + digital watch with 15s / 30s / 60s pulse-count markers &amp; stopwatch.</div>
+          </div>
+          <span class="watch-clip">FOB / NURSE WATCH</span>
+        </div>
+
+        <div class="watch-body-wrap">
+          <div class="nurse-watch" id="nurseWatch">
+            <div class="watch-ring-marks"></div>
+            <div class="watch-hand hour" id="hourHand"></div>
+            <div class="watch-hand minute" id="minHand"></div>
+            <div class="watch-hand second" id="secHand"></div>
+            <div class="watch-center-pin"></div>
+            <div class="watch-digital">
+              <strong id="watchTimeText">--:--:--</strong>
+              <small id="watchDateText">---</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="watch-tools">
+          <div class="watch-box">
+            <small>Shift Stopwatch</small>
+            <strong id="swDisplay">00:00.0</strong>
+            <div class="watch-btns">
+              <button type="button" class="active" id="swStartBtn">Start/Pause</button>
+              <button type="button" id="swLapBtn">Lap</button>
+              <button type="button" id="swResetBtn">Reset</button>
+            </div>
+          </div>
+          <div class="watch-box">
+            <small>Quick Count Window</small>
+            <strong id="winBadge">15s (×4)</strong>
+            <div class="watch-btns">
+              <button type="button" class="preset-btn active" data-ww="15">15s</button>
+              <button type="button" class="preset-btn" data-ww="30">30s</button>
+              <button type="button" class="preset-btn" data-ww="60">60s</button>
+            </div>
+          </div>
+        </div>
+        <div class="vs-log" id="swLaps"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dial Inputs &amp; Quick Counting Shortcut</h2>
+      <div id="dynamicControls"></div>
+
+      <!-- Vital Signs Shortcut Tap Counter -->
+      <div class="vs-panel" aria-label="Vital signs quick counting shortcut">
+        <strong>Vital Signs Tap Counter (Shortcut)</strong>
+        <p style="margin:3px 0 6px;font-size:0.8rem;">Tap with each beat, breath, or FHR tick—choose 15s (×4), 30s (×2), or 60s (×1) to project per-minute rate.</p>
+
+        <div class="vs-mode-row" id="vsTypeRow">
+          <button type="button" class="preset-btn active" data-t="PR">Pulse / HR</button>
+          <button type="button" class="preset-btn" data-t="RR">Resp Rate</button>
+          <button type="button" class="preset-btn" data-t="FHR">FHR (OB)</button>
+        </div>
+
+        <div class="vs-mode-row" id="vsWinRow">
+          <button type="button" class="preset-btn active" data-w="15">15s (×4)</button>
+          <button type="button" class="preset-btn" data-w="30">30s (×2)</button>
+          <button type="button" class="preset-btn" data-w="60">60s (×1)</button>
+        </div>
+
+        <button type="button" class="vs-big-tap" id="vsTapBtn">+1 Tap Count (<span id="vsCountLabel">0</span>)</button>
+
+        <div class="vs-actions">
+          <button type="button" id="vsTimerBtn">Start Timer</button>
+          <button type="button" id="vsUndoBtn">-1 Undo</button>
+          <button type="button" id="vsSaveBtn">Save Reading</button>
+          <button type="button" id="vsResetBtn">Reset</button>
+        </div>
+
+        <div class="vs-stats">
+          <div class="vs-stat">
+            <small>Taps Counted</small>
+            <strong id="vsTapsOut">0</strong>
+          </div>
+          <div class="vs-stat">
+            <small id="vsEstLabel">Est. /min (×4)</small>
+            <strong id="vsEstOut">0</strong>
+          </div>
+          <div class="vs-stat">
+            <small>Timer Left</small>
+            <strong id="vsSecOut">15s</strong>
+          </div>
+        </div>
+
+        <div class="vs-log" id="vsLog"></div>
+      </div>
+
+      <div class="readout-box" style="margin-top:12px;">
+        <strong>Nurse Quick Reference</strong>
+        <ul class="cheat-list" id="cheatList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shift History: IV Records & Medication Records -->
+  <div class="shift-grid">
+    <!-- Shift IV Records History -->
+    <div class="card" aria-label="Shift IV records history">
+      <h2>Shift History: IV Records</h2>
+      <p>Track IV bags in your shift—remaining mL (<code>&le; 100 mL</code> triggers low-bag alert) and status.</p>
+
+      <div class="rec-form-3">
+        <label><span>Shift</span>
+          <select id="ivRecShift">
+            <option value="AM Shift">AM Shift</option>
+            <option value="PM Shift">PM Shift</option>
+            <option value="Night Shift">Night Shift</option>
+          </select>
+        </label>
+        <label><span>Patient / Room</span>
+          <input id="ivRecPatient" type="text" placeholder="e.g. Bedroom 1" value="Bedroom 1" />
+        </label>
+        <label><span>Fluid / Rate</span>
+          <input id="ivRecFluid" type="text" placeholder="e.g. PNSS 1L @ 125 mL/h" value="PNSS 1L @ 125 mL/h" />
+        </label>
+      </div>
+      <div class="rec-form-3">
+        <label><span>Remaining (mL)</span>
+          <input id="ivRecRemMl" type="number" min="0" value="80" />
+        </label>
+        <label><span>Status</span>
+          <select id="ivRecStatus">
+            <option value="Running">Running</option>
+            <option value="Low Bag">Low Bag</option>
+            <option value="Completed / Changed">Completed / Changed</option>
+          </select>
+        </label>
+        <label><span>Quick Action</span>
+          <button type="button" class="active" id="addIvRecBtn" style="width:100%;">+ Log IV Record</button>
+        </label>
+      </div>
+
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Time / Shift</th>
+              <th>Patient / Room</th>
+              <th>Fluid / Rate</th>
+              <th>Rem.</th>
+              <th>Status</th>
+              <th>Del</th>
+            </tr>
+          </thead>
+          <tbody id="ivRecBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Shift Medication Records History -->
+    <div class="card" aria-label="Shift medication records history">
+      <h2>Shift History: Medication Records &amp; Rounds</h2>
+      <p>Track shift medication rounds—doses left / round status (<code>1 dose left</code> or <code>Due Soon</code> shows ⚠️).</p>
+
+      <div class="rec-form-3">
+        <label><span>Shift</span>
+          <select id="medRecShift">
+            <option value="AM Shift">AM Shift</option>
+            <option value="PM Shift">PM Shift</option>
+            <option value="Night Shift">Night Shift</option>
+          </select>
+        </label>
+        <label><span>Patient / Room</span>
+          <input id="medRecPatient" type="text" placeholder="e.g. Private Rm A" value="Private Rm A" />
+        </label>
+        <label><span>Medication &amp; Dose</span>
+          <input id="medRecName" type="text" placeholder="e.g. Paracetamol 500mg PO" value="Paracetamol 500mg PO" />
+        </label>
+      </div>
+      <div class="rec-form-3">
+        <label><span>Doses / Rounds Left</span>
+          <input id="medRecLeft" type="number" min="0" value="1" />
+        </label>
+        <label><span>Round Status</span>
+          <select id="medRecStatus">
+            <option value="Due Soon">Due Soon</option>
+            <option value="Last Dose Left">Last Dose Left</option>
+            <option value="Given">Given</option>
+          </select>
+        </label>
+        <label><span>Quick Action</span>
+          <button type="button" class="active" id="addMedRecBtn" style="width:100%;">+ Log Med Record</button>
+        </label>
+      </div>
+
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Time / Shift</th>
+              <th>Patient / Room</th>
+              <th>Medication</th>
+              <th>Left</th>
+              <th>Round</th>
+              <th>Del</th>
+            </tr>
+          </thead>
+          <tbody id="medRecBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editable Vitals History Log for Bedroom & Private Rooms -->
+  <div class="card" aria-label="Editable vitals history log for bedroom and private rooms">
+    <h2>Vitals History Log (Bedroom &amp; Private Rooms — Editable)</h2>
+    <p>Record vitals directly so you don't waste paper—filter by Bedroom or Private Room, use the tap-counter estimate button, and click <strong>Edit</strong> anytime to update any entry.</p>
+
+    <div class="log-form">
+      <label><span>Room Type</span>
+        <select id="logRoomType">
+          <option value="Bedroom">Bedroom</option>
+          <option value="Private Room">Private Room</option>
+        </select>
+      </label>
+      <label><span>Room / Bed Label</span>
+        <input id="logRoomLabel" type="text" placeholder="e.g. Bedroom 1 / Priv-A" value="Bedroom 1" />
+      </label>
+      <label><span>Patient / Note</span>
+        <input id="logPatient" type="text" placeholder="Optional label/note" value="" />
+      </label>
+      <label><span>BP (mmHg)</span>
+        <input id="logBp" type="text" placeholder="e.g. 120/80" value="120/80" />
+      </label>
+    </div>
+
+    <div class="log-form-2">
+      <label><span>PR / HR (bpm)</span>
+        <input id="logPr" type="text" placeholder="e.g. 78" value="78" />
+      </label>
+      <label><span>RR (cpm)</span>
+        <input id="logRr" type="text" placeholder="e.g. 18" value="18" />
+      </label>
+      <label><span>Temp (°C)</span>
+        <input id="logTemp" type="text" placeholder="e.g. 36.7" value="36.7" />
+      </label>
+      <label><span>SpO2 (%)</span>
+        <input id="logSpo2" type="text" placeholder="e.g. 98%" value="98%" />
+      </label>
+    </div>
+
+    <div class="dial-tabs" style="margin-top:0;">
+      <button type="button" class="active" id="addLogBtn">+ Save Vitals to Log</button>
+      <button type="button" id="fillFromCounterBtn">Use Tap Counter Est.</button>
+      <button type="button" id="clearAllLogsBtn">Clear All Logs</button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="dial-tabs" id="roomFilterRow" style="margin-top:0;">
+        <button type="button" class="preset-btn active" data-rf="ALL">All Rooms</button>
+        <button type="button" class="preset-btn" data-rf="Bedroom">Bedroom</button>
+        <button type="button" class="preset-btn" data-rf="Private Room">Private Room</button>
+      </div>
+      <small id="logCountSummary" style="color:var(--muted);font-weight:700;">0 entries</small>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Room Type</th>
+            <th>Room / Bed</th>
+            <th>Patient / Note</th>
+            <th>BP</th>
+            <th>PR</th>
+            <th>RR</th>
+            <th>Temp</th>
+            <th>SpO2</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="vitalsLogBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const DIALS = [
+  {
+    id: "iv-schedule",
+    tab: "1. IV Start/End & gtt",
+    title: "Dial 1: IV Bag Start/End, New Bag & gtt/min",
+    desc: "Set Start Date & Time, Volume (1L / 1000 mL default), and Drop Factor. Turn the dial across hours to see End / Next Bag time, empty warning, gtt/min, and mL/hr.",
+    colors: ["#ffd9e4", "#e9ddff", "#d7f5ec", "#fff0d6", "#dceeff", "#ffe4ec"],
+    steps: [1, 2, 4, 6, 8, 10, 12, 24],
+    formatStep: (hr) => `${hr}h`,
+    subStep: (hr) => `${hr * 60}m`
+  },
+  {
+    id: "iv-gtt",
+    tab: "2. IV gtt/min & Rate",
+    title: "Dial 2: IV Gravity Drip & Rate Dial",
+    desc: "Turn the dial across minutes to test gtt/min, 15-sec drop count, and mL/hr for your volume and drop factor.",
+    colors: ["#e9ddff", "#d7f5ec", "#fff0d6", "#ffd9e4", "#dceeff", "#f3e8ff"],
+    steps: [30, 60, 120, 180, 240, 360, 480, 600],
+    formatStep: (mins) => `${mins}m`,
+    subStep: (mins) => `${(mins / 60).toFixed(mins % 60 === 0 ? 0 : 1)}h`
+  },
+  {
+    id: "med-calc",
+    tab: "3. Med Calc Wheel",
+    title: "Dial 3: Medication Computation Magic Wheel",
+    desc: "Turn the dial across dose multipliers (0.25× to 3×) to practice Desired ÷ Have × Volume, mg/kg, and mL per dose.",
+    colors: ["#e9ddff", "#ffd9e4", "#d7f5ec", "#fff0d6", "#dceeff", "#f3e8ff"],
+    steps: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3],
+    formatStep: (m) => `${m}×`,
+    subStep: (m) => m === 1 ? "Base Dose" : `${Math.round(m * 100)}%`
+  },
+  {
+    id: "bt-iv-calc",
+    tab: "4. Blood Transfusion IV",
+    title: "Dial 4: Blood Transfusion IV Computation Magic Wheel",
+    desc: "Set Blood Unit Volume (mL), Blood Tubing Drop Factor (typically 10 gtt/mL), and turn across transfusion durations (hrs) to check gtt/min, 15s drop count, mL/hr, and safe window reminder.",
+    colors: ["#ffd9e4", "#ffe8d6", "#e9ddff", "#d7f5ec", "#fff0d6", "#dceeff"],
+    steps: [1, 1.5, 2, 2.5, 3, 3.5, 4],
+    formatStep: (hr) => `${hr}h`,
+    subStep: (hr) => `${Math.round(hr * 60)}m`
+  },
+  {
+    id: "pain-nursing",
+    tab: "5. Pain & Nursing Mgmt",
+    title: "Dial 5: Client Pain Tolerance / Complaints & Nursing Management Wheel",
+    desc: "Turn the dial across client pain tolerance levels & common complaints to review focused nursing management, comfort/safety measures, and escalation cues.",
+    colors: ["#d7f5ec", "#fff0d6", "#ffd9e4", "#e9ddff", "#dceeff", "#ffe4ec"],
+    steps: [
+      {
+        s: "Pain 0-3",
+        t: "Mild Pain / High Tolerance",
+        n: "Client tolerates mild discomfort well; maintain baseline comfort, positioning, relaxation, and re-assess per schedule/PRN order."
+      },
+      {
+        s: "Pain 4-6",
+        t: "Moderate Pain / Guarding",
+        n: "Client shows guarding or wincing; assess PQRST, offer non-pharmacologic + ordered analgesics, check peak/onset, and re-evaluate."
+      },
+      {
+        s: "Pain 7-10",
+        t: "Severe Pain / Low Tolerance",
+        n: "Client reports severe pain or distress; rule out urgent/acute causes, check vitals/perfusion, administer ordered analgesia safely, and notify provider if uncontrolled."
+      },
+      {
+        s: "Nausea/Vom.",
+        t: "Complaint: Nausea / Vomiting",
+        n: "Position safely (side-lying/upright as ordered), keep emesis basin & suction ready, check hydration/electrolytes, and give ordered antiemetic."
+      },
+      {
+        s: "Dyspnea",
+        t: "Complaint: Shortness of Breath",
+        n: "Elevate head of bed (Fowler's/semi-Fowler's), check SpO2/RR/lung sounds, verify ordered O2 delivery, and report acute distress promptly."
+      },
+      {
+        s: "Chills/Itch",
+        t: "Complaint: Chills / Itch / Flush",
+        n: "Especially urgent during IV/blood transfusion: pause/stop infusion per protocol, keep line patent with saline if ordered, check VS, and notify MD/blood bank."
+      }
+    ],
+    formatStep: (item) => item.s,
+    subStep: (item) => item.t
+  },
+  {
+    id: "ob-wheel",
+    tab: "6. OB/GYN Wheel",
+    title: "Dial 6: OB/GYN Dating & Trimester Dial",
+    desc: "OB wheel-style dial: set LMP Date and turn across gestational weeks to see estimated date at that week, trimester, and 40-week reference date.",
+    colors: ["#ffd9e4", "#fff0d6", "#d7f5ec", "#e9ddff", "#dceeff", "#ffe4ec"],
+    steps: [4, 8, 12, 20, 24, 28, 32, 37, 40],
+    formatStep: (wk) => `${wk}w`,
+    subStep: (wk) => wk <= 13 ? "1st Tri" : wk <= 27 ? "2nd Tri" : "3rd Tri"
+  },
+  {
+    id: "shift-abg",
+    tab: "7. SBAR & ABG",
+    title: "Dial 7: Shift Handoff (SBAR) & ABG Dial",
+    desc: "Turn through SBAR handoff and ABG check steps for quick shift or exam recall.",
+    colors: ["#dceeff", "#d7f5ec", "#ffd9e4", "#fff0d6", "#e9ddff", "#ffe4ec"],
+    steps: [
+      { s: "S — Sit.", t: "Situation", n: "State current patient status or primary reason for call/update." },
+      { s: "B — Back.", t: "Background", n: "Share relevant history, diagnosis, active lines/tubes, and key meds." },
+      { s: "A — Assess.", t: "Assessment", n: "Highlight vitals, focused findings, trends, or ABG pH/PaCO2/HCO3-." },
+      { s: "R — Rec.", t: "Recommendation", n: "Specify requested orders, next checks, or safety precautions." },
+      { s: "ABG 1", t: "ABG: Check pH", n: "pH < 7.35 acidemia; 7.35–7.45 normal/compensated; > 7.45 alkalemia." },
+      { s: "ABG 2", t: "ABG: Driver & O2", n: "Compare PaCO2 (respiratory) vs. HCO3- (metabolic) and check oxygenation." }
+    ],
+    formatStep: (item) => item.s,
+    subStep: (item) => item.t
+  },
+  {
+    id: "log-history",
+    tab: "8. Log History Wheel",
+    title: "Dial 8: Log History Magic Wheel (Vitals, IV & Meds)",
+    desc: "Turn the dial across your saved history categories (All Logs, Bedroom Vitals, Private Room Vitals, Shift IV Records, Shift Med Rounds) to inspect recent entries and quick counts.",
+    colors: ["#e9ddff", "#ffd9e4", "#dceeff", "#d7f5ec", "#fff0d6", "#ffe4ec"],
+    steps: [
+      { s: "All Logs", t: "Combined Shift & Vitals Log", n: "Overview of Bedroom/Private Room vitals plus Shift IV and Medication entries." },
+      { s: "Bedroom", t: "Bedroom Vitals History", n: "Recent vital signs recorded for Bedroom entries." },
+      { s: "Priv. Room", t: "Private Room Vitals History", n: "Recent vital signs recorded for Private Room entries." },
+      { s: "Shift IV", t: "Shift IV Bag History", n: "Recent IV records and remaining mL / low-bag status." },
+      { s: "Shift Meds", t: "Shift Medication Rounds", n: "Recent medication rounds and remaining doses / due status." }
+    ],
+    formatStep: (item) => item.s,
+    subStep: (item) => item.t
+  }
+];
+
+function defaultStartDateTime() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+const state = {
+  vol: 1000,
+  drop: 20,
+  startDt: defaultStartDateTime(),
+  lmp: "2026-03-02",
+  desiredMg: 250,
+  haveMg: 500,
+  haveVolMl: 5,
+  weightKg: 60,
+  mgPerKg: 5,
+  btVolMl: 250,
+  btDropFactor: 10,
+  btPatientNote: "PRBC Unit #1"
+};
+
+let dIdx = 0, sIdx = 0, angle = 0;
+
+const vs = {
+  type: "PR",
+  win: 15,
+  taps: 0,
+  remSec: 15,
+  running: false,
+  timerId: null,
+  saved: []
+};
+
+const sw = {
+  running: false,
+  elapsedMs: 0,
+  lastTick: null,
+  laps: []
+};
+
+const SHIFT_IV_KEY = "nurse_shift_iv_records_v1";
+const SHIFT_MED_KEY = "nurse_shift_med_records_v1";
+
+let ivRecords = loadArray(SHIFT_IV_KEY, [
+  {
+    id: 101,
+    time: "8:00 AM",
+    shift: "AM Shift",
+    patient: "Bedroom 1",
+    fluid: "PNSS 1L @ 125 mL/h",
+    remMl: 80,
+    status: "Low Bag"
+  }
+]);
+
+let medRecords = loadArray(SHIFT_MED_KEY, [
+  {
+    id: 201,
+    time: "9:00 AM",
+    shift: "AM Shift",
+    patient: "Private Rm A",
+    med: "Amoxicillin 500mg PO",
+    leftCount: 1,
+    status: "Due Soon"
+  }
+]);
+
+const STORAGE_KEY = "nurse_dial_vitals_log_v1";
+let roomFilter = "ALL";
+let editingId = null;
+let vitalsLogs = loadArray(STORAGE_KEY, [
+  {
+    id: Date.now() + 1,
+    time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    roomType: "Bedroom",
+    roomLabel: "Bedroom 1",
+    patient: "Baseline check",
+    bp: "120/80",
+    pr: "76",
+    rr: "18",
+    temp: "36.6°C",
+    spo2: "98%"
+  },
+  {
+    id: Date.now() + 2,
+    time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    roomType: "Private Room",
+    roomLabel: "Private Rm A",
+    patient: "Post-IV check",
+    bp: "118/76",
+    pr: "82",
+    rr: "17",
+    temp: "36.8°C",
+    spo2: "99%"
+  }
+]);
+
+function loadArray(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (_) {}
+  return fallback;
+}
+
+function saveArray(key, arr) {
+  try {
+    localStorage.setItem(key, JSON.stringify(arr));
+  } catch (_) {}
+}
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+const dialTabsEl = document.getElementById("dialTabs");
+const dialEl = document.getElementById("dial");
+const tickLabelsEl = document.getElementById("tickLabels");
+const capMainEl = document.getElementById("capMain");
+const capSubEl = document.getElementById("capSub");
+const dialTitleEl = document.getElementById("dialTitle");
+const dialDescEl = document.getElementById("dialDesc");
+const readoutTitleEl = document.getElementById("readoutTitle");
+const readoutNoteEl = document.getElementById("readoutNote");
+const readoutGridEl = document.getElementById("readoutGrid");
+const dynamicControlsEl = document.getElementById("dynamicControls");
+const cheatListEl = document.getElementById("cheatList");
+const nurseWatchEl = document.getElementById("nurseWatch");
+const ivBannerEl = document.getElementById("ivWarningBanner");
+const ivAlertTitleEl = document.getElementById("ivAlertTitle");
+const ivAlertMsgEl = document.getElementById("ivAlertMsg");
+const shiftLowBannerEl = document.getElementById("shiftLowBanner");
+const shiftLowTitleEl = document.getElementById("shiftLowTitle");
+const shiftLowMsgEl = document.getElementById("shiftLowMsg");
+
+function isIvLowOrDone(rec) {
+  return rec.status !== "Completed / Changed" && (rec.status === "Low Bag" || Number(rec.remMl) <= 100);
+}
+
+function isMedLowOrDue(rec) {
+  return rec.status !== "Given" && (rec.status === "Due Soon" || rec.status === "Last Dose Left" || Number(rec.leftCount) <= 1);
+}
+
+function checkShiftLowWarnings() {
+  const lowIvs = ivRecords.filter(isIvLowOrDone);
+  const dueMeds = medRecords.filter(isMedLowOrDue);
+
+  if (!lowIvs.length && !dueMeds.length) {
+    shiftLowBannerEl.className = "med-alert";
+    return;
+  }
+
+  const parts = [];
+  if (lowIvs.length) {
+    parts.push(`IV paubos/low (${lowIvs.map(x => `${x.patient}: ${x.remMl} mL`).join(", ")})`);
+  }
+  if (dueMeds.length) {
+    parts.push(`Medication rounds paubos/due (${dueMeds.map(x => `${x.patient} - ${x.med} [${x.leftCount} left]`).join(", ")})`);
+  }
+
+  shiftLowBannerEl.className = "med-alert show";
+  shiftLowTitleEl.textContent = "Shift IV & Medication Rounds Alert";
+  shiftLowMsgEl.textContent = `Paalala sa shift: ${parts.join(" • ")}.`;
+}
+
+function checkIvDepletionWarning() {
+  const start = new Date(state.startDt);
+  if (Number.isNaN(start.getTime())) {
+    ivBannerEl.className = "iv-alert";
+    return;
+  }
+  const activeHours = DIALS[0].id === "iv-schedule" && DIALS[dIdx].id === "iv-schedule"
+    ? DIALS[0].steps[sIdx]
+    : DIALS[0].steps[0];
+  const endTime = new Date(start.getTime() + activeHours * 60 * 60 * 1000);
+  const diffMins = Math.round((endTime.getTime() - Date.now()) / 60000);
+
+  if (diffMins <= 0) {
+    const overdueMins = Math.abs(diffMins);
+    ivBannerEl.className = "iv-alert show";
+    ivAlertTitleEl.textContent = "WARNING: IV BAG UBOS / DUE NA!";
+    ivAlertMsgEl.textContent = `Scheduled ${activeHours}h infusion (${state.vol} mL) reached end time at ${endTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })} (${overdueMins === 0 ? "just now" : overdueMins + " min overdue"}). Check bag & prepare replacement/change per order.`;
+  } else if (diffMins <= 15) {
+    ivBannerEl.className = "iv-alert show due-soon";
+    ivAlertTitleEl.textContent = `IV BAG MALAPIT NANG MAUBOS (${diffMins} min left)`;
+    ivAlertMsgEl.textContent = `Estimated completion at ${endTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}. Have next bag or line check ready.`;
+  } else {
+    ivBannerEl.className = "iv-alert";
+  }
+}
+
+document.getElementById("ivRefillNowBtn").onclick = () => {
+  state.startDt = defaultStartDateTime();
+  render();
+};
+
+(function buildWatchFace() {
+  for (let i = 0; i < 60; i++) {
+    const tick = document.createElement("div");
+    const isHour = i % 5 === 0;
+    tick.style.cssText = `
+      position:absolute; top:50%; left:50%; width:2px; height:${isHour ? 9 : 5}px;
+      background:${isHour ? "#e06d8b" : "rgba(138,111,209,0.35)"};
+      transform-origin:50% 104px;
+      transform:translate(-50%, -104px) rotate(${i * 6}deg);
+      pointer-events:none;
+    `;
+    nurseWatchEl.appendChild(tick);
+  }
+  for (let h = 1; h <= 12; h++) {
+    const deg = h * 30;
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const r = 82;
+    const num = document.createElement("div");
+    num.textContent = String(h);
+    num.style.cssText = `
+      position:absolute; left:50%; top:50%;
+      transform:translate(calc(-50% + ${Math.cos(rad) * r}px), calc(-50% + ${Math.sin(rad) * r}px));
+      font-size:0.72rem; font-weight:800; color:#3c2e35; pointer-events:none;
+    `;
+    nurseWatchEl.appendChild(num);
+  }
+})();
+
+function updateClockHands() {
+  const now = new Date();
+  const ms = now.getMilliseconds();
+  const s = now.getSeconds() + ms / 1000;
+  const m = now.getMinutes() + s / 60;
+  const h = (now.getHours() % 12) + m / 60;
+
+  document.getElementById("secHand").style.transform = `rotate(${s * 6}deg)`;
+  document.getElementById("minHand").style.transform = `rotate(${m * 6}deg)`;
+  document.getElementById("hourHand").style.transform = `rotate(${h * 30}deg)`;
+
+  document.getElementById("watchTimeText").textContent = now.toLocaleTimeString("en-US", {
+    hour12: true, hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
+  document.getElementById("watchDateText").textContent = now.toLocaleDateString("en-US", {
+    weekday: "short", month: "short", day: "numeric"
+  });
+
+  if (sw.running && sw.lastTick != null) {
+    sw.elapsedMs += now.getTime() - sw.lastTick;
+  }
+  sw.lastTick = now.getTime();
+  const totalSec = sw.elapsedMs / 1000;
+  const mins = Math.floor(totalSec / 60);
+  const secs = (totalSec % 60).toFixed(1).padStart(4, "0");
+  document.getElementById("swDisplay").textContent = `${String(mins).padStart(2, "0")}:${secs}`;
+
+  checkIvDepletionWarning();
+}
+
+setInterval(updateClockHands, 250);
+updateClockHands();
+
+document.getElementById("swStartBtn").onclick = () => {
+  sw.running = !sw.running;
+  sw.lastTick = Date.now();
+};
+document.getElementById("swLapBtn").onclick = () => {
+  const totalSec = (sw.elapsedMs / 1000).toFixed(1);
+  sw.laps.push(`Lap ${sw.laps.length + 1}: ${totalSec}s`);
+  document.getElementById("swLaps").innerHTML = sw.laps.slice(-5).reverse()
+    .map(l => `<span class="vs-chip">${l}</span>`).join("");
+};
+document.getElementById("swResetBtn").onclick = () => {
+  sw.running = false;
+  sw.elapsedMs = 0;
+  sw.laps = [];
+  document.getElementById("swLaps").innerHTML = "";
+  updateClockHands();
+};
+
+document.querySelectorAll("[data-ww]").forEach(btn => {
+  btn.onclick = () => {
+    const w = +btn.dataset.ww;
+    document.querySelectorAll("[data-ww]").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("winBadge").textContent = `${w}s (×${60 / w})`;
+    stopTimer();
+    vs.win = w;
+    vs.remSec = w;
+    renderVitalCounter();
+  };
+});
+
+DIALS.forEach((d, i) => {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = d.tab;
+  b.onclick = () => {
+    dIdx = i;
+    sIdx = 0;
+    angle = 0;
+    render();
+  };
+  dialTabsEl.appendChild(b);
+});
+
+function setStep(nextIdx) {
+  const n = DIALS[dIdx].steps.length;
+  const stepDeg = 360 / n;
+  const diff = nextIdx - sIdx;
+  sIdx = ((nextIdx % n) + n) % n;
+  angle -= diff * stepDeg;
+  render();
+}
+
+function addMinutesToDt(isoLocal, addMins) {
+  const dt = new Date(isoLocal);
+  if (Number.isNaN(dt.getTime())) return "Set valid start date/time";
+  dt.setMinutes(dt.getMinutes() + addMins);
+  return dt.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  });
+}
+
+function addDaysToIso(isoDate, days) {
+  const dt = new Date(isoDate + "T00:00:00");
+  if (Number.isNaN(dt.getTime())) return "Set valid LMP";
+  dt.setDate(dt.getDate() + days);
+  return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function renderControls(d) {
+  if (d.id === "iv-schedule") {
+    dynamicControlsEl.innerHTML = `
+      <div class="preset-row">
+        <button type="button" class="preset-btn ${state.vol===1000?"active":""}" data-v="1000">1L (1000 mL)</button>
+        <button type="button" class="preset-btn ${state.vol===500?"active":""}" data-v="500">500 mL</button>
+        <button type="button" class="preset-btn ${state.vol===250?"active":""}" data-v="250">250 mL</button>
+        <button type="button" class="preset-btn ${state.vol===100?"active":""}" data-v="100">100 mL</button>
+      </div>
+      <div class="input-row">
+        <label><span>Start Date &amp; Time</span><input id="startDtInput" type="datetime-local" value="${state.startDt}" /></label>
+        <label><span>Volume (mL)</span><input id="volInput" type="number" min="1" value="${state.vol}" /></label>
+        <label><span>Drop Factor (gtt/mL)</span>
+          <select id="dropInput">
+            <option value="10" ${state.drop===10?"selected":""}>10 gtt/mL</option>
+            <option value="15" ${state.drop===15?"selected":""}>15 gtt/mL</option>
+            <option value="20" ${state.drop===20?"selected":""}>20 gtt/mL</option>
+            <option value="60" ${state.drop===60?"selected":""}>60 gtt/mL</option>
+          </select>
+        </label>
+      </div>
+      <label><span>Dial Duration (Hours)</span>
+        <select id="stepSelect">
+          ${d.steps.map((hr, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${hr} hr (${hr * 60} mins)</option>`).join("")}
+        </select>
+      </label>
+    `;
+    document.querySelectorAll(".preset-btn[data-v]").forEach(btn => {
+      btn.onclick = () => { state.vol = +btn.dataset.v; render(); };
+    });
+    document.getElementById("startDtInput").oninput = (e) => { state.startDt = e.target.value; render(); };
+    document.getElementById("volInput").oninput = (e) => { state.vol = Math.max(0, +e.target.value || 0); render(); };
+    document.getElementById("dropInput").onchange = (e) => { state.drop = +e.target.value || 20; render(); };
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  } else if (d.id === "iv-gtt") {
+    dynamicControlsEl.innerHTML = `
+      <div class="preset-row">
+        <button type="button" class="preset-btn ${state.vol===1000?"active":""}" data-v="1000">1L (1000 mL)</button>
+        <button type="button" class="preset-btn ${state.vol===500?"active":""}" data-v="500">500 mL</button>
+        <button type="button" class="preset-btn ${state.vol===250?"active":""}" data-v="250">250 mL</button>
+      </div>
+      <div class="input-row">
+        <label><span>Volume (mL)</span><input id="volInput" type="number" min="1" value="${state.vol}" /></label>
+        <label><span>Drop Factor (gtt/mL)</span>
+          <select id="dropInput">
+            <option value="10" ${state.drop===10?"selected":""}>10 gtt/mL</option>
+            <option value="15" ${state.drop===15?"selected":""}>15 gtt/mL</option>
+            <option value="20" ${state.drop===20?"selected":""}>20 gtt/mL</option>
+            <option value="60" ${state.drop===60?"selected":""}>60 gtt/mL</option>
+          </select>
+        </label>
+        <label><span>Dial Time (Minutes)</span>
+          <select id="stepSelect">
+            ${d.steps.map((m, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${m} min (${(m/60).toFixed(1)} hr)</option>`).join("")}
+          </select>
+        </label>
+      </div>
+    `;
+    document.querySelectorAll(".preset-btn[data-v]").forEach(btn => {
+      btn.onclick = () => { state.vol = +btn.dataset.v; render(); };
+    });
+    document.getElementById("volInput").oninput = (e) => { state.vol = Math.max(0, +e.target.value || 0); render(); };
+    document.getElementById("dropInput").onchange = (e) => { state.drop = +e.target.value || 20; render(); };
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  } else if (d.id === "med-calc") {
+    dynamicControlsEl.innerHTML = `
+      <div class="input-row">
+        <label><span>Desired Dose (mg)</span><input id="desiredInput" type="number" min="0" step="any" value="${state.desiredMg}" /></label>
+        <label><span>Have / Stock (mg)</span><input id="haveMgInput" type="number" min="0.01" step="any" value="${state.haveMg}" /></label>
+        <label><span>Stock Volume (mL)</span><input id="haveVolInput" type="number" min="0.01" step="any" value="${state.haveVolMl}" /></label>
+      </div>
+      <div class="input-row-2">
+        <label><span>Patient Weight (kg)</span><input id="weightInput" type="number" min="0" step="any" value="${state.weightKg}" /></label>
+        <label><span>Order mg/kg (Optional)</span><input id="mgKgInput" type="number" min="0" step="any" value="${state.mgPerKg}" /></label>
+      </div>
+      <label><span>Dial Dose Multiplier</span>
+        <select id="stepSelect">
+          ${d.steps.map((m, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${m}× multiplier</option>`).join("")}
+        </select>
+      </label>
+    `;
+    document.getElementById("desiredInput").oninput = (e) => { state.desiredMg = Math.max(0, +e.target.value || 0); render(); };
+    document.getElementById("haveMgInput").oninput = (e) => { state.haveMg = Math.max(0.01, +e.target.value || 1); render(); };
+    document.getElementById("haveVolInput").oninput = (e) => { state.haveVolMl = Math.max(0.01, +e.target.value || 1); render(); };
+    document.getElementById("weightInput").oninput = (e) => { state.weightKg = Math.max(0, +e.target.value || 0); render(); };
+    document.getElementById("mgKgInput").oninput = (e) => { state.mgPerKg = Math.max(0, +e.target.value || 0); render(); };
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  } else if (d.id === "bt-iv-calc") {
+    dynamicControlsEl.innerHTML = `
+      <div class="preset-row">
+        <button type="button" class="preset-btn ${state.btVolMl===250?"active":""}" data-btv="250">250 mL Unit</button>
+        <button type="button" class="preset-btn ${state.btVolMl===300?"active":""}" data-btv="300">300 mL Unit</button>
+        <button type="button" class="preset-btn ${state.btVolMl===450?"active":""}" data-btv="450">450 mL Unit</button>
+      </div>
+      <div class="input-row">
+        <label><span>Blood Volume (mL)</span><input id="btVolInput" type="number" min="1" value="${state.btVolMl}" /></label>
+        <label><span>Blood Tubing (gtt/mL)</span>
+          <select id="btDropInput">
+            <option value="10" ${state.btDropFactor===10?"selected":""}>10 gtt/mL (Blood set)</option>
+            <option value="15" ${state.btDropFactor===15?"selected":""}>15 gtt/mL</option>
+            <option value="20" ${state.btDropFactor===20?"selected":""}>20 gtt/mL</option>
+          </select>
+        </label>
+        <label><span>Transfusion Hours (Dial)</span>
+          <select id="stepSelect">
+            ${d.steps.map((hr, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${hr} hr (${Math.round(hr*60)} min)</option>`).join("")}
+          </select>
+        </label>
+      </div>
+      <label><span>Unit / Patient Note</span>
+        <input id="btNoteInput" type="text" placeholder="e.g. PRBC Unit #1 - Room 2" value="${esc(state.btPatientNote)}" />
+      </label>
+    `;
+    document.querySelectorAll(".preset-btn[data-btv]").forEach(btn => {
+      btn.onclick = () => { state.btVolMl = +btn.dataset.btv; render(); };
+    });
+    document.getElementById("btVolInput").oninput = (e) => { state.btVolMl = Math.max(1, +e.target.value || 1); render(); };
+    document.getElementById("btDropInput").onchange = (e) => { state.btDropFactor = +e.target.value || 10; render(); };
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+    document.getElementById("btNoteInput").oninput = (e) => { state.btPatientNote = e.target.value; };
+  } else if (d.id === "pain-nursing") {
+    dynamicControlsEl.innerHTML = `
+      <label><span>Select Pain Tolerance / Client Complaint</span>
+        <select id="stepSelect">
+          ${d.steps.map((it, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${it.s} — ${it.t}</option>`).join("")}
+        </select>
+      </label>
+    `;
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  } else if (d.id === "ob-wheel") {
+    dynamicControlsEl.innerHTML = `
+      <div class="input-row">
+        <label><span>LMP Date</span><input id="lmpInput" type="date" value="${state.lmp}" /></label>
+        <label><span>GA Week on Dial</span>
+          <select id="stepSelect">
+            ${d.steps.map((wk, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>Week ${wk} (${d.subStep(wk)})</option>`).join("")}
+          </select>
+        </label>
+        <label><span>40w Reference Date</span><input type="text" readonly value="${addDaysToIso(state.lmp, 280)}" /></label>
+      </div>
+    `;
+    document.getElementById("lmpInput").oninput = (e) => { state.lmp = e.target.value; render(); };
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  } else if (d.id === "log-history") {
+    dynamicControlsEl.innerHTML = `
+      <label><span>Select Log History Category on Wheel</span>
+        <select id="stepSelect">
+          ${d.steps.map((it, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${it.s} — ${it.t}</option>`).join("")}
+        </select>
+      </label>
+    `;
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  } else {
+    dynamicControlsEl.innerHTML = `
+      <label><span>Jump to SBAR / ABG Dial Step</span>
+        <select id="stepSelect">
+          ${d.steps.map((it, idx) => `<option value="${idx}" ${idx===sIdx?"selected":""}>${it.s} — ${it.t}</option>`).join("")}
+        </select>
+      </label>
+    `;
+    document.getElementById("stepSelect").onchange = (e) => setStep(+e.target.value);
+  }
+}
+
+function renderReadout(d, val) {
+  if (d.id === "iv-schedule") {
+    const hrs = val;
+    const mins = hrs * 60;
+    const endText = addMinutesToDt(state.startDt, mins);
+    const gttMin = (state.vol * state.drop) / mins;
+    const gtt15 = gttMin / 4;
+    const mlHr = state.vol / hrs;
+
+    readoutTitleEl.textContent = `${state.vol} mL over ${hrs} hr (${addMinutesToDt(state.startDt, 0)})`;
+    readoutNoteEl.textContent = `Dial shows estimated End / Next Bag Start at ${endText} and drip rate for ${state.drop} gtt/mL.`;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">End / Start Next Bag</span><span class="v">${endText}</span></div>
+      <div class="metric"><span class="k">Gravity Drip Rate</span><span class="v">${Math.round(gttMin)} gtt/min</span></div>
+      <div class="metric"><span class="k">15-Sec Count</span><span class="v">${gtt15.toFixed(1)} gtt/15s</span></div>
+      <div class="metric"><span class="k">Hourly Rate</span><span class="v">${mlHr.toFixed(1)} mL/hr</span></div>
+    `;
+  } else if (d.id === "iv-gtt") {
+    const mins = val;
+    const gttMin = (state.vol * state.drop) / mins;
+    const gtt15 = gttMin / 4;
+    const mlHr = (state.vol / mins) * 60;
+    readoutTitleEl.textContent = `${state.vol} mL in ${mins} min (${state.drop} gtt/mL)`;
+    readoutNoteEl.textContent = `Formula: (${state.vol} × ${state.drop}) ÷ ${mins}`;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">Gravity Drip Rate</span><span class="v">${Math.round(gttMin)} gtt/min</span></div>
+      <div class="metric"><span class="k">15-Sec Count</span><span class="v">${gtt15.toFixed(1)} gtt/15s</span></div>
+      <div class="metric"><span class="k">Hourly Rate</span><span class="v">${mlHr.toFixed(1)} mL/hr</span></div>
+      <div class="metric"><span class="k">Est. End (from Start)</span><span class="v">${addMinutesToDt(state.startDt, mins)}</span></div>
+    `;
+  } else if (d.id === "med-calc") {
+    const mult = val;
+    const scaledDesiredMg = state.desiredMg * mult;
+    const volToGiveMl = (scaledDesiredMg / state.haveMg) * state.haveVolMl;
+    const wtDoseMg = state.weightKg * state.mgPerKg * mult;
+    const wtVolMl = (wtDoseMg / state.haveMg) * state.haveVolMl;
+
+    readoutTitleEl.textContent = `Med Calc at ${mult}× (${scaledDesiredMg.toFixed(2)} mg desired)`;
+    readoutNoteEl.textContent = `D/H × V: (${scaledDesiredMg.toFixed(2)} ÷ ${state.haveMg}) × ${state.haveVolMl} mL`;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">Volume to Give (D/H×V)</span><span class="v">${volToGiveMl.toFixed(2)} mL</span></div>
+      <div class="metric"><span class="k">Dial Desired Dose</span><span class="v">${scaledDesiredMg.toFixed(2)} mg</span></div>
+      <div class="metric"><span class="k">Weight Dose (${state.weightKg} kg)</span><span class="v">${wtDoseMg.toFixed(2)} mg</span></div>
+      <div class="metric"><span class="k">Weight Dose Vol</span><span class="v">${wtVolMl.toFixed(2)} mL</span></div>
+    `;
+  } else if (d.id === "bt-iv-calc") {
+    const hrs = val;
+    const mins = hrs * 60;
+    const gttMin = (state.btVolMl * state.btDropFactor) / mins;
+    const gtt15 = gttMin / 4;
+    const mlHr = state.btVolMl / hrs;
+    const timeNote = hrs > 4 ? "⚠️ >4h duration — check blood bank/facility policy" : "Within typical ≤4h window (verify protocol)";
+
+    readoutTitleEl.textContent = `BT Calc: ${state.btVolMl} mL over ${hrs} hr (${state.btDropFactor} gtt/mL)`;
+    readoutNoteEl.textContent = `${state.btPatientNote || "Blood Unit"} • ${timeNote}`;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">BT Drip Rate</span><span class="v">${Math.round(gttMin)} gtt/min</span></div>
+      <div class="metric"><span class="k">15-Sec Drop Count</span><span class="v">${gtt15.toFixed(1)} gtt/15s</span></div>
+      <div class="metric"><span class="k">BT Hourly Rate</span><span class="v">${mlHr.toFixed(1)} mL/hr</span></div>
+      <div class="metric"><span class="k">Est. Finish Time</span><span class="v">${addMinutesToDt(state.startDt, mins)}</span></div>
+    `;
+  } else if (d.id === "pain-nursing") {
+    readoutTitleEl.textContent = `${val.s} — ${val.t}`;
+    readoutNoteEl.textContent = val.n;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">Client State / Complaint</span><span class="v">${val.s}</span></div>
+      <div class="metric"><span class="k">Nursing Focus</span><span class="v">${val.t}</span></div>
+    `;
+  } else if (d.id === "ob-wheel") {
+    const wk = val;
+    const approxDate = addDaysToIso(state.lmp, wk * 7);
+    const edd = addDaysToIso(state.lmp, 280);
+    const tri = wk <= 13 ? "First Trimester" : wk <= 27 ? "Second Trimester" : "Third Trimester";
+    readoutTitleEl.textContent = `Gestational Week ${wk} — ${tri}`;
+    readoutNoteEl.textContent = "Study dating wheel aligned from selected LMP (confirm with clinical/ultrasound dating).";
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">Date at ${wk}w</span><span class="v">${approxDate}</span></div>
+      <div class="metric"><span class="k">Trimester</span><span class="v">${tri}</span></div>
+      <div class="metric"><span class="k">LMP Used</span><span class="v">${addDaysToIso(state.lmp, 0)}</span></div>
+      <div class="metric"><span class="k">40w Reference Date</span><span class="v">${edd}</span></div>
+    `;
+  } else if (d.id === "log-history") {
+    const bedCount = vitalsLogs.filter(x => x.roomType === "Bedroom").length;
+    const privCount = vitalsLogs.filter(x => x.roomType === "Private Room").length;
+    const ivCount = ivRecords.length;
+    const medCount = medRecords.length;
+    const totalAll = vitalsLogs.length + ivCount + medCount;
+
+    let latestSummary = "No entries logged yet.";
+    if (val.s === "Bedroom") {
+      const latest = vitalsLogs.find(x => x.roomType === "Bedroom");
+      latestSummary = latest
+        ? `${latest.roomLabel} (${latest.time}): BP ${latest.bp || "—"}, PR ${latest.pr || "—"}, SpO2 ${latest.spo2 || "—"}`
+        : "No Bedroom vitals logged yet.";
+    } else if (val.s === "Priv. Room") {
+      const latest = vitalsLogs.find(x => x.roomType === "Private Room");
+      latestSummary = latest
+        ? `${latest.roomLabel} (${latest.time}): BP ${latest.bp || "—"}, PR ${latest.pr || "—"}, SpO2 ${latest.spo2 || "—"}`
+        : "No Private Room vitals logged yet.";
+    } else if (val.s === "Shift IV") {
+      const latest = ivRecords[0];
+      latestSummary = latest
+        ? `${latest.patient} (${latest.time}): ${latest.fluid} • ${latest.remMl} mL [${latest.status}]`
+        : "No Shift IV records logged yet.";
+    } else if (val.s === "Shift Meds") {
+      const latest = medRecords[0];
+      latestSummary = latest
+        ? `${latest.patient} (${latest.time}): ${latest.med} • ${latest.leftCount} left [${latest.status}]`
+        : "No Shift Medication records logged yet.";
+    } else {
+      latestSummary = `Vitals: ${vitalsLogs.length} (Bed ${bedCount} / Priv ${privCount}) • IV: ${ivCount} • Meds: ${medCount}`;
+    }
+
+    readoutTitleEl.textContent = `${val.s} — ${val.t}`;
+    readoutNoteEl.textContent = `${val.n} Latest: ${latestSummary}`;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">Total Logged Items</span><span class="v">${totalAll} entries</span></div>
+      <div class="metric"><span class="k">Bedroom / Priv. Vitals</span><span class="v">${bedCount} / ${privCount}</span></div>
+      <div class="metric"><span class="k">Shift IV Records</span><span class="v">${ivCount} bags</span></div>
+      <div class="metric"><span class="k">Shift Med Rounds</span><span class="v">${medCount} meds</span></div>
+    `;
+  } else {
+    readoutTitleEl.textContent = `${val.s} — ${val.t}`;
+    readoutNoteEl.textContent = val.n;
+    readoutGridEl.innerHTML = `
+      <div class="metric"><span class="k">Active Step</span><span class="v">${val.s}</span></div>
+      <div class="metric"><span class="k">Focus Area</span><span class="v">${val.t}</span></div>
+    `;
+  }
+}
+
+function getCurrentCounterEst() {
+  return Math.round(vs.taps * (60 / vs.win));
+}
+
+function renderVitalCounter() {
+  const mult = 60 / vs.win;
+  const est = getCurrentCounterEst();
+  document.querySelectorAll("#vsTypeRow .preset-btn").forEach(b => b.classList.toggle("active", b.dataset.t === vs.type));
+  document.querySelectorAll("#vsWinRow .preset-btn").forEach(b => b.classList.toggle("active", +b.dataset.w === vs.win));
+  document.getElementById("vsCountLabel").textContent = `${vs.taps} taps`;
+  document.getElementById("vsTapsOut").textContent = String(vs.taps);
+  document.getElementById("vsEstLabel").textContent = `Est. ${vs.type}/min (×${mult})`;
+  document.getElementById("vsEstOut").textContent = `${est} /min`;
+  document.getElementById("vsSecOut").textContent = `${vs.remSec}s`;
+  document.getElementById("vsTimerBtn").textContent = vs.running ? "Stop Timer" : "Start Timer";
+
+  const logEl = document.getElementById("vsLog");
+  logEl.innerHTML = vs.saved.slice(-6).reverse().map(item =>
+    `<span class="vs-chip">${item.type}: <strong>${item.est}/min</strong> (${item.taps} in ${item.win}s)</span>`
+  ).join("");
+}
+
+function stopTimer() {
+  vs.running = false;
+  if (vs.timerId) {
+    clearInterval(vs.timerId);
+    vs.timerId = null;
+  }
+}
+
+document.querySelectorAll("#vsTypeRow .preset-btn").forEach(b => {
+  b.onclick = () => { vs.type = b.dataset.t; renderVitalCounter(); };
+});
+document.querySelectorAll("#vsWinRow .preset-btn").forEach(b => {
+  b.onclick = () => {
+    stopTimer();
+    vs.win = +b.dataset.w;
+    vs.remSec = vs.win;
+    renderVitalCounter();
+  };
+});
+document.getElementById("vsTapBtn").onclick = () => { vs.taps += 1; renderVitalCounter(); };
+document.getElementById("vsUndoBtn").onclick = () => { vs.taps = Math.max(0, vs.taps - 1); renderVitalCounter(); };
+document.getElementById("vsSaveBtn").onclick = () => {
+  const est = getCurrentCounterEst();
+  vs.saved.push({ type: vs.type, taps: vs.taps, win: vs.win, est });
+  renderVitalCounter();
+};
+document.getElementById("vsResetBtn").onclick = () => {
+  stopTimer();
+  vs.taps = 0;
+  vs.remSec = vs.win;
+  renderVitalCounter();
+};
+document.getElementById("vsTimerBtn").onclick = () => {
+  if (vs.running) {
+    stopTimer();
+    renderVitalCounter();
+    return;
+  }
+  if (vs.remSec <= 0) vs.remSec = vs.win;
+  vs.running = true;
+  renderVitalCounter();
+  vs.timerId = setInterval(() => {
+    vs.remSec -= 1;
+    if (vs.remSec <= 0) {
+      vs.remSec = 0;
+      stopTimer();
+    }
+    renderVitalCounter();
+  }, 1000);
+};
+
+function renderIvRecords() {
+  const tbody = document.getElementById("ivRecBody");
+  if (!ivRecords.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">No shift IV records yet.</td></tr>`;
+    checkShiftLowWarnings();
+    return;
+  }
+  tbody.innerHTML = ivRecords.map(r => {
+    const low = isIvLowOrDone(r);
+    const pillClass = r.status === "Completed / Changed" ? "st-done" : (low ? "st-low" : "st-ok");
+    const statusText = low ? `${esc(r.status)} ⚠️` : esc(r.status);
+    return `
+      <tr>
+        <td><strong>${esc(r.time)}</strong><br><span style="font-size:0.74rem;color:var(--muted);">${esc(r.shift)}</span></td>
+        <td>${esc(r.patient)}</td>
+        <td>${esc(r.fluid)}</td>
+        <td><strong>${esc(r.remMl)} mL</strong></td>
+        <td><span class="status-pill ${pillClass}">${statusText}</span></td>
+        <td><button type="button" class="mini-btn" onclick="deleteIvRec(${r.id})">Del</button></td>
+      </tr>
+    `;
+  }).join("");
+  checkShiftLowWarnings();
+}
+
+window.deleteIvRec = (id) => {
+  ivRecords = ivRecords.filter(x => x.id !== id);
+  saveArray(SHIFT_IV_KEY, ivRecords);
+  renderIvRecords();
+};
+
+document.getElementById("addIvRecBtn").onclick = () => {
+  const shift = document.getElementById("ivRecShift").value;
+  const patient = document.getElementById("ivRecPatient").value.trim() || "Patient";
+  const fluid = document.getElementById("ivRecFluid").value.trim() || "IV Fluid";
+  const remMl = Math.max(0, +document.getElementById("ivRecRemMl").value || 0);
+  const status = document.getElementById("ivRecStatus").value;
+  ivRecords.unshift({
+    id: Date.now(),
+    time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    shift,
+    patient,
+    fluid,
+    remMl,
+    status
+  });
+  saveArray(SHIFT_IV_KEY, ivRecords);
+  renderIvRecords();
+};
+
+function renderMedRecords() {
+  const tbody = document.getElementById("medRecBody");
+  if (!medRecords.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">No shift medication records yet.</td></tr>`;
+    checkShiftLowWarnings();
+    return;
+  }
+  tbody.innerHTML = medRecords.map(r => {
+    const low = isMedLowOrDue(r);
+    const pillClass = r.status === "Given" ? "st-done" : (low ? "st-low" : "st-ok");
+    const statusText = low ? `${esc(r.status)} ⚠️` : esc(r.status);
+    return `
+      <tr>
+        <td><strong>${esc(r.time)}</strong><br><span style="font-size:0.74rem;color:var(--muted);">${esc(r.shift)}</span></td>
+        <td>${esc(r.patient)}</td>
+        <td>${esc(r.med)}</td>
+        <td><strong>${esc(r.leftCount)}</strong></td>
+        <td><span class="status-pill ${pillClass}">${statusText}</span></td>
+        <td><button type="button" class="mini-btn" onclick="deleteMedRec(${r.id})">Del</button></td>
+      </tr>
+    `;
+  }).join("");
+  checkShiftLowWarnings();
+}
+
+window.deleteMedRec = (id) => {
+  medRecords = medRecords.filter(x => x.id !== id);
+  saveArray(SHIFT_MED_KEY, medRecords);
+  renderMedRecords();
+};
+
+document.getElementById("addMedRecBtn").onclick = () => {
+  const shift = document.getElementById("medRecShift").value;
+  const patient = document.getElementById("medRecPatient").value.trim() || "Patient";
+  const med = document.getElementById("medRecName").value.trim() || "Medication";
+  const leftCount = Math.max(0, +document.getElementById("medRecLeft").value || 0);
+  const status = document.getElementById("medRecStatus").value;
+  medRecords.unshift({
+    id: Date.now(),
+    time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    shift,
+    patient,
+    med,
+    leftCount,
+    status
+  });
+  saveArray(SHIFT_MED_KEY, medRecords);
+  renderMedRecords();
+};
+
+function renderVitalsLog() {
+  document.querySelectorAll("#roomFilterRow .preset-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.rf === roomFilter);
+  });
+
+  const filtered = roomFilter === "ALL"
+    ? vitalsLogs
+    : vitalsLogs.filter(x => x.roomType === roomFilter);
+
+  document.getElementById("logCountSummary").textContent =
+    `${filtered.length} shown (${vitalsLogs.length} total)`;
+
+  const tbody = document.getElementById("vitalsLogBody");
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:16px;">No vitals entries yet for this filter.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(row => {
+    if (editingId === row.id) {
+      return `
+        <tr>
+          <td><input class="edit-input" id="ed-time-${row.id}" value="${esc(row.time)}" /></td>
+          <td>
+            <select class="edit-input" id="ed-roomType-${row.id}">
+              <option value="Bedroom" ${row.roomType==="Bedroom"?"selected":""}>Bedroom</option>
+              <option value="Private Room" ${row.roomType==="Private Room"?"selected":""}>Private Room</option>
+            </select>
+          </td>
+          <td><input class="edit-input" id="ed-roomLabel-${row.id}" value="${esc(row.roomLabel)}" /></td>
+          <td><input class="edit-input" id="ed-patient-${row.id}" value="${esc(row.patient)}" /></td>
+          <td><input class="edit-input" id="ed-bp-${row.id}" value="${esc(row.bp)}" /></td>
+          <td><input class="edit-input" id="ed-pr-${row.id}" value="${esc(row.pr)}" /></td>
+          <td><input class="edit-input" id="ed-rr-${row.id}" value="${esc(row.rr)}" /></td>
+          <td><input class="edit-input" id="ed-temp-${row.id}" value="${esc(row.temp)}" /></td>
+          <td><input class="edit-input" id="ed-spo2-${row.id}" value="${esc(row.spo2)}" /></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="mini-btn active" onclick="saveEditRow(${row.id})">Save</button>
+            <button type="button" class="mini-btn" onclick="cancelEditRow()">Cancel</button>
+          </td>
+        </tr>
+      `;
+    }
+
+    const badgeClass = row.roomType === "Private Room" ? "room-private" : "room-bedroom";
+    return `
+      <tr>
+        <td><strong>${esc(row.time)}</strong></td>
+        <td><span class="room-badge ${badgeClass}">${esc(row.roomType)}</span></td>
+        <td>${esc(row.roomLabel)}</td>
+        <td>${esc(row.patient || "—")}</td>
+        <td><strong>${esc(row.bp || "—")}</strong></td>
+        <td>${esc(row.pr || "—")}</td>
+        <td>${esc(row.rr || "—")}</td>
+        <td>${esc(row.temp || "—")}</td>
+        <td>${esc(row.spo2 || "—")}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="mini-btn" onclick="startEditRow(${row.id})">Edit</button>
+          <button type="button" class="mini-btn" onclick="deleteLogRow(${row.id})">Del</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+window.startEditRow = (id) => {
+  editingId = id;
+  renderVitalsLog();
+};
+
+window.cancelEditRow = () => {
+  editingId = null;
+  renderVitalsLog();
+};
+
+window.saveEditRow = (id) => {
+  const idx = vitalsLogs.findIndex(x => x.id === id);
+  if (idx === -1) return;
+  vitalsLogs[idx] = {
+    ...vitalsLogs[idx],
+    time: document.getElementById(`ed-time-${id}`).value.trim() || vitalsLogs[idx].time,
+    roomType: document.getElementById(`ed-roomType-${id}`).value,
+    roomLabel: document.getElementById(`ed-roomLabel-${id}`).value.trim() || "Room",
+    patient: document.getElementById(`ed-patient-${id}`).value.trim(),
+    bp: document.getElementById(`ed-bp-${id}`).value.trim(),
+    pr: document.getElementById(`ed-pr-${id}`).value.trim(),
+    rr: document.getElementById(`ed-rr-${id}`).value.trim(),
+    temp: document.getElementById(`ed-temp-${id}`).value.trim(),
+    spo2: document.getElementById(`ed-spo2-${id}`).value.trim()
+  };
+  editingId = null;
+  saveArray(STORAGE_KEY, vitalsLogs);
+  renderVitalsLog();
+};
+
+window.deleteLogRow = (id) => {
+  vitalsLogs = vitalsLogs.filter(x => x.id !== id);
+  if (editingId === id) editingId = null;
+  saveArray(STORAGE_KEY, vitalsLogs);
+  renderVitalsLog();
+};
+
+document.getElementById("addLogBtn").onclick = () => {
+  const roomType = document.getElementById("logRoomType").value;
+  const roomLabel = document.getElementById("logRoomLabel").value.trim() || roomType;
+  const patient = document.getElementById("logPatient").value.trim();
+  const bp = document.getElementById("logBp").value.trim();
+  const pr = document.getElementById("logPr").value.trim();
+  const rr = document.getElementById("logRr").value.trim();
+  const temp = document.getElementById("logTemp").value.trim();
+  const spo2 = document.getElementById("logSpo2").value.trim();
+
+  vitalsLogs.unshift({
+    id: Date.now(),
+    time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
+    roomType,
+    roomLabel,
+    patient,
+    bp,
+    pr,
+    rr,
+    temp,
+    spo2
+  });
+  saveArray(STORAGE_KEY, vitalsLogs);
+  renderVitalsLog();
+};
+
+document.getElementById("fillFromCounterBtn").onclick = () => {
+  const est = String(getCurrentCounterEst());
+  if (vs.type === "RR") {
+    document.getElementById("logRr").value = est;
+  } else {
+    document.getElementById("logPr").value = est;
+  }
+};
+
+document.getElementById("clearAllLogsBtn").onclick = () => {
+  vitalsLogs = [];
+  editingId = null;
+  saveArray(STORAGE_KEY, vitalsLogs);
+  renderVitalsLog();
+};
+
+document.querySelectorAll("#roomFilterRow .preset-btn").forEach(b => {
+  b.onclick = () => {
+    roomFilter = b.dataset.rf;
+    editingId = null;
+    renderVitalsLog();
+  };
+});
+
+function render() {
+  [...dialTabsEl.children].forEach((b, i) => b.classList.toggle("active", i === dIdx));
+  const d = DIALS[dIdx];
+  const n = d.steps.length;
+  const stepDeg = 360 / n;
+  sIdx = ((sIdx % n) + n) % n;
+
+  dialTitleEl.textContent = d.title;
+  dialDescEl.textContent = d.desc;
+
+  const stops = d.steps.map((_, i) => {
+    const col = d.colors[i % d.colors.length];
+    return `${col} ${i * stepDeg}deg ${(i + 1) * stepDeg}deg`;
+  });
+  dialEl.style.background = `conic-gradient(from ${-stepDeg / 2}deg, ${stops.join(", ")})`;
+  dialEl.style.transform = `rotate(${angle}deg)`;
+
+  tickLabelsEl.innerHTML = d.steps.map((st, i) => {
+    const deg = i * stepDeg - 90;
+    return `<div class="tick-label" style="transform:rotate(${deg}deg)"><span>${d.formatStep(st)}</span></div>`;
+  }).join("");
+
+  const curVal = d.steps[sIdx];
+  capMainEl.textContent = d.formatStep(curVal);
+  capSubEl.textContent = d.subStep(curVal);
+
+  renderControls(d);
+  renderReadout(d, curVal);
+  renderVitalCounter();
+  renderIvRecords();
+  renderMedRecords();
+  renderVitalsLog();
+  checkIvDepletionWarning();
+  checkShiftLowWarnings();
+  renderQuickLogHistory();
+
+  cheatListEl.innerHTML = `
+    <li><strong>BT &amp; IV Drip Formula:</strong> <code>gtt/min = (Volume mL × Drop Factor) ÷ Time (min)</code></li>
+    <li><strong>Med Calc Formula:</strong> <code>mL to Give = (Desired ÷ Have) × Stock Volume</code></li>
+    <li><strong>Pain &amp; Complaints:</strong> Assess severity/tolerance &amp; symptoms, apply comfort/safety nursing management, and escalate urgent changes promptly.</li>
+    <li><strong>Counting Shortcut:</strong> 15s × 4, 30s × 2, or full 60s × 1 (count full 60s when rhythm is irregular).</li>
+  `;
+}
+
+document.getElementById("prevBtn").onclick = () => setStep(sIdx - 1);
+document.getElementById("nextBtn").onclick = () => setStep(sIdx + 1);
+document.getElementById("capBtn").onclick = (e) => { e.stopPropagation(); setStep(sIdx + 1); };
+
+let dragging = false, lastDeg = 0;
+function getDeg(x, y) {
+  const r = dialEl.getBoundingClientRect();
+  return (Math.atan2(y - (r.top + r.height / 2), x - (r.left + r.width / 2)) * 180) / Math.PI;
+}
+
+dialEl.onpointerdown = (e) => {
+  if (e.target.closest("#capBtn")) return;
+  dragging = true;
+  lastDeg = getDeg(e.clientX, e.clientY);
+  dialEl.style.transition = "none";
+  dialEl.setPointerCapture(e.pointerId);
+};
+
+dialEl.onpointermove = (e) => {
+  if (!dragging) return;
+  const now = getDeg(e.clientX, e.clientY);
+  let delta = now - lastDeg;
+  if (delta > 180) delta -= 360;
+  if (delta < -180) delta += 360;
+  lastDeg = now;
+  angle += delta;
+  const n = DIALS[dIdx].steps.length;
+  const stepDeg = 360 / n;
+  sIdx = Math.round((((-angle % 360) + 360) % 360) / stepDeg) % n;
+  dialEl.style.transform = `rotate(${angle}deg)`;
+};
+
+dialEl.onpointerup = () => {
+  if (!dragging) return;
+  dragging = false;
+  dialEl.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
+  const stepDeg = 360 / DIALS[dIdx].steps.length;
+  angle = -sIdx * stepDeg;
+  render();
+};
+
+dialEl.onkeydown = (e) => {
+  if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); setStep(sIdx + 1); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); setStep(sIdx - 1); }
+};
+
+
+let quickHistoryCat = "ALL";
+
+function renderQuickLogHistory() {
+  const latestEl = document.getElementById("quickHistoryLatestText");
+  const chipsEl = document.getElementById("quickHistoryChips");
+  if (!latestEl || !chipsEl) return;
+
+  document.querySelectorAll("#quickHistoryTabs .preset-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.qh === quickHistoryCat);
+  });
+
+  if (quickHistoryCat === "Bedroom") {
+    const items = vitalsLogs.filter(x => x.roomType === "Bedroom");
+    latestEl.textContent = items.length
+      ? `Latest Bedroom (${items[0].time} • ${items[0].roomLabel}): BP ${items[0].bp || "—"}, PR ${items[0].pr || "—"}, RR ${items[0].rr || "—"}, Temp ${items[0].temp || "—"}, SpO2 ${items[0].spo2 || "—"}`
+      : "Wala pang Bedroom vitals log.";
+    chipsEl.innerHTML = items.slice(0, 5).map(x =>
+      `<span class="vs-chip">${esc(x.time)} • <strong>${esc(x.roomLabel)}</strong>: BP ${esc(x.bp || "—")} / PR ${esc(x.pr || "—")} / SpO2 ${esc(x.spo2 || "—")}</span>`
+    ).join("") || `<span class="vs-chip">No Bedroom entries</span>`;
+  } else if (quickHistoryCat === "Private Room") {
+    const items = vitalsLogs.filter(x => x.roomType === "Private Room");
+    latestEl.textContent = items.length
+      ? `Latest Priv. Room (${items[0].time} • ${items[0].roomLabel}): BP ${items[0].bp || "—"}, PR ${items[0].pr || "—"}, RR ${items[0].rr || "—"}, Temp ${items[0].temp || "—"}, SpO2 ${items[0].spo2 || "—"}`
+      : "Wala pang Private Room vitals log.";
+    chipsEl.innerHTML = items.slice(0, 5).map(x =>
+      `<span class="vs-chip">${esc(x.time)} • <strong>${esc(x.roomLabel)}</strong>: BP ${esc(x.bp || "—")} / PR ${esc(x.pr || "—")} / SpO2 ${esc(x.spo2 || "—")}</span>`
+    ).join("") || `<span class="vs-chip">No Private Room entries</span>`;
+  } else if (quickHistoryCat === "Shift IV") {
+    latestEl.textContent = ivRecords.length
+      ? `Latest Shift IV (${ivRecords[0].time} • ${ivRecords[0].patient}): ${ivRecords[0].fluid} • ${ivRecords[0].remMl} mL [${ivRecords[0].status}]`
+      : "Wala pang Shift IV records.";
+    chipsEl.innerHTML = ivRecords.slice(0, 5).map(x =>
+      `<span class="vs-chip">${esc(x.time)} • <strong>${esc(x.patient)}</strong>: ${esc(x.fluid)} (${esc(x.remMl)} mL • ${esc(x.status)})</span>`
+    ).join("") || `<span class="vs-chip">No Shift IV records</span>`;
+  } else if (quickHistoryCat === "Shift Meds") {
+    latestEl.textContent = medRecords.length
+      ? `Latest Shift Med (${medRecords[0].time} • ${medRecords[0].patient}): ${medRecords[0].med} • ${medRecords[0].leftCount} left [${medRecords[0].status}]`
+      : "Wala pang Shift Medication records.";
+    chipsEl.innerHTML = medRecords.slice(0, 5).map(x =>
+      `<span class="vs-chip">${esc(x.time)} • <strong>${esc(x.patient)}</strong>: ${esc(x.med)} (${esc(x.leftCount)} left • ${esc(x.status)})</span>`
+    ).join("") || `<span class="vs-chip">No Shift Med records</span>`;
+  } else {
+    const bedCount = vitalsLogs.filter(x => x.roomType === "Bedroom").length;
+    const privCount = vitalsLogs.filter(x => x.roomType === "Private Room").length;
+    latestEl.textContent = `Vitals: ${vitalsLogs.length} (Bedroom ${bedCount} • Priv. Room ${privCount}) • Shift IV: ${ivRecords.length} • Shift Meds: ${medRecords.length}`;
+    const combined = [
+      ...vitalsLogs.slice(0, 3).map(x => `<span class="vs-chip">${esc(x.time)} • <strong>${esc(x.roomLabel)}</strong>: BP ${esc(x.bp || "—")} / PR ${esc(x.pr || "—")}</span>`),
+      ...ivRecords.slice(0, 2).map(x => `<span class="vs-chip">IV ${esc(x.patient)}: <strong>${esc(x.remMl)} mL</strong> (${esc(x.status)})</span>`),
+      ...medRecords.slice(0, 2).map(x => `<span class="vs-chip">Med ${esc(x.patient)}: <strong>${esc(x.med)}</strong> (${esc(x.leftCount)} left)</span>`)
+    ];
+    chipsEl.innerHTML = combined.join("") || `<span class="vs-chip">No saved logs yet</span>`;
+  }
+}
+
+document.querySelectorAll("#quickHistoryTabs .preset-btn").forEach(btn => {
+  btn.onclick = () => {
+    quickHistoryCat = btn.dataset.qh;
+    renderQuickLogHistory();
+  };
+});
+
+render();
+</script>
+</body>
+</html>
