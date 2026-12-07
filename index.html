@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nurse & IV Separate Wheels</title>
+<style>
+  body { margin:0; font-family:system-ui,sans-serif; background:#faf6ef; color:#2c2824; padding:16px; }
+  .wrap { max-width:960px; margin:auto; display:grid; gap:14px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .card { background:#fffdf9; border:1px solid #e3dacb; border-radius:16px; padding:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } }
+  button, select, input { font:inherit; padding:8px 12px; border-radius:10px; border:1px solid #d5cbb8; background:#f3ece0; color:#2c2824; }
+  button { cursor:pointer; font-weight:600; }
+  button.active { background:#5b8c78; color:#fff; border-color:transparent; }
+  .wheel-box { display:flex; flex-direction:column; align-items:center; gap:10px; margin:10px 0; }
+  .wheel {
+    width:270px; height:270px; border-radius:50%; border:5px solid #fff;
+    outline:2px solid #d5cbb8; position:relative; display:grid; place-items:center;
+    transition:transform .35s ease; cursor:pointer;
+  }
+  .hub {
+    width:88px; height:88px; border-radius:50%; background:#fffdf9; border:1px solid #d5cbb8;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; z-index:2;
+  }
+  .lbl { position:absolute; top:50%; left:50%; transform-origin:0 0; font-size:.75rem; font-weight:700; pointer-events:none; }
+  .lbl span { display:inline-block; transform:translate(56px,-50%); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+  .stat { background:#f3ece0; padding:10px; border-radius:12px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h2 style="margin:0 0 8px">Nurse & IV Separate Wheels</h2>
+    <p style="margin:0 0 10px;font-size:.85rem;color:#6c635a">Study/pacing tool only. Always verify with official facility protocols and double-checks.</p>
+    <div class="row" id="wheelTabs"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3 id="wTitle" style="margin:0"></h3>
+      <div class="wheel-box">
+        <div class="wheel" id="wheel" title="Click wheel to spin">
+          <div id="labels"></div>
+          <div class="hub"><strong id="hubName"></strong><small id="hubCount"></small></div>
+        </div>
+        <div class="row">
+          <button id="prevBtn">Prev</button>
+          <button id="spinBtn" class="active">Spin</button>
+          <button id="nextBtn">Next</button>
+        </div>
+      </div>
+      <div id="detailBox" style="background:#f3ece0;padding:12px;border-radius:12px;"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">IV Quick Calc & Cheat Sheet</h3>
+      <div class="row">
+        <label>mL <input id="vol" type="number" value="500" min="1" style="width:85px"></label>
+        <label>Min <input id="mins" type="number" value="240" min="1" style="width:85px"></label>
+        <label>Drop
+          <select id="drop">
+            <option value="10">10</option><option value="15">15</option>
+            <option value="20" selected>20</option><option value="60">60</option>
+          </select>
+        </label>
+      </div>
+      <div class="stats">
+        <div class="stat"><div id="mlHr" style="font-weight:700">125.0</div><small>mL/hr</small></div>
+        <div class="stat"><div id="gttMin" style="font-weight:700">42</div><small>gtt/min</small></div>
+        <div class="stat"><div id="gtt15" style="font-weight:700">10.4</div><small>gtt/15s</small></div>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <button class="sheetBtn active" data-s="iv">IV Formula</button>
+        <button class="sheetBtn" data-s="site">Site & Meds</button>
+        <button class="sheetBtn" data-s="sbar">ABG & SBAR</button>
+      </div>
+      <div id="sheetBox" style="background:#f3ece0;padding:12px;border-radius:12px;font-size:.9rem;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WHEELS = [
+  { name:"1. IV & Fluids", colors:["#e5f0ea","#f8eadc","#e4eef7"], slices:[
+    { s:"IV Drip", t:"Gravity Drip (gtt/min)", d:"(Volume × Drop Factor) ÷ Minutes. Count 15s × 4." },
+    { s:"mL/hr", t:"Hourly Rate (mL/hr)", d:"Total mL ÷ Hours. With 60 gtt/mL, mL/hr = gtt/min." },
+    { s:"I&O", t:"Fluid & I&O Check", d:"Track PO/IV/piggyback intake vs. urine/drains/emesis output." }
+  ]},
+  { name:"2. Site & Meds", colors:["#f7e4e8","#ece6f7","#e2f2ee"], slices:[
+    { s:"Site Watch", t:"IV Site Inspection", d:"Check redness, swelling, coolness, pain, or sluggish flow." },
+    { s:"Piggyback", t:"Piggyback & Flush", d:"Check compatibility, tubing/flush volume, and reaction." },
+    { s:"Med Check", t:"Medication Safety", d:"Verify patient, drug, dose, route, time, and decimals." }
+  ]},
+  { name:"3. Vitals & ABG", colors:["#f9efe0","#e7eff6","#e8f2e6"], slices:[
+    { s:"Baseline", t:"Baseline & Vitals", d:"Check resting HR, RR, BP, Temp, SpO2, pain, and trends." },
+    { s:"pH & Driver", t:"ABG Steps 1 & 2", d:"Check pH (<7.35 acid, >7.45 base) then PaCO2 vs HCO3-." },
+    { s:"Oxygen", t:"ABG & Breathing", d:"Pair acid-base with oxygenation and work of breathing." }
+  ]},
+  { name:"4. Shift & SBAR", colors:["#f6e7ec","#e5f0ea","#f8eadc"], slices:[
+    { s:"Drill", t:"Quick Study Drill", d:"Solve 3–5 drip problems first before checking answers." },
+    { s:"SBAR", t:"SBAR Handoff", d:"Situation, Background, Assessment, Recommendation." },
+    { s:"Endorse", t:"Shift Endorsement", d:"Review active IV bags, lines/drains, pending tasks, and safety." }
+  ]}
+];
+
+const SHEETS = {
+  iv: "<b>gtt/min</b> = (mL × gtt/mL) ÷ min<br><b>mL/hr</b> = mL ÷ hr<br><b>gtt/15s</b> = gtt/min ÷ 4",
+  site: "<b>Infiltration/Phlebitis:</b> stop infusion, assess site, follow protocol.<br><b>Never force-flush</b> against strong resistance.",
+  sbar: "<b>ABG:</b> pH → PaCO2 (resp) / HCO3- (metabolic) → oxygenation.<br><b>SBAR:</b> Situation • Background • Assessment • Recommendation."
+};
+
+let wIdx = 0, sIdx = 0, angle = 0, curSheet = "iv";
+const tabsEl = document.getElementById("wheelTabs");
+const wheelEl = document.getElementById("wheel");
+const labelsEl = document.getElementById("labels");
+
+WHEELS.forEach((w, i) => {
+  const b = document.createElement("button");
+  b.textContent = w.name;
+  b.onclick = () => { wIdx = i; sIdx = 0; angle = 0; render(); };
+  tabsEl.appendChild(b);
+});
+
+function stepTo(nextIdx) {
+  const n = WHEELS[wIdx].slices.length;
+  const step = 360 / n;
+  const diff = nextIdx - sIdx;
+  sIdx = ((nextIdx % n) + n) % n;
+  angle -= diff * step;
+  render();
+}
+
+function render() {
+  [...tabsEl.children].forEach((b, i) => b.classList.toggle("active", i === wIdx));
+  const w = WHEELS[wIdx];
+  const n = w.slices.length;
+  const step = 360 / n;
+  document.getElementById("wTitle").textContent = w.name;
+  wheelEl.style.background = `conic-gradient(from ${-step/2}deg, ${w.slices.map((_,i)=>`${w.colors[i%w.colors.length]} ${i*step}deg ${(i+1)*step}deg`).join(",")})`;
+  wheelEl.style.transform = `rotate(${angle}deg)`;
+  labelsEl.innerHTML = w.slices.map((sl,i)=>`<div class="lbl" style="transform:rotate(${i*step-90}deg)"><span>${sl.s}</span></div>`).join("");
+  const cur = w.slices[sIdx];
+  document.getElementById("hubName").textContent = cur.s;
+  document.getElementById("hubCount").textContent = `${sIdx+1}/${n}`;
+  document.getElementById("detailBox").innerHTML = `<strong>${cur.t}</strong><p style="margin:6px 0 0;font-size:.9rem">${cur.d}</p>`;
+
+  const v = Math.max(0, +document.getElementById("vol").value || 0);
+  const m = Math.max(1, +document.getElementById("mins").value || 1);
+  const d = +document.getElementById("drop").value || 20;
+  const gMin = (v * d) / m;
+  document.getElementById("mlHr").textContent = ((v / m) * 60).toFixed(1);
+  document.getElementById("gttMin").textContent = Math.round(gMin);
+  document.getElementById("gtt15").textContent = (gMin / 4).toFixed(1);
+  document.getElementById("sheetBox").innerHTML = SHEETS[curSheet];
+}
+
+document.getElementById("prevBtn").onclick = () => stepTo(sIdx - 1);
+document.getElementById("nextBtn").onclick = () => stepTo(sIdx + 1);
+document.getElementById("hubName").parentElement.onclick = () => stepTo(sIdx + 1);
+wheelEl.onclick = () => stepTo(sIdx + 1);
+document.getElementById("spinBtn").onclick = () => {
+  const n = WHEELS[wIdx].slices.length;
+  stepTo(sIdx + n + Math.floor(Math.random() * n));
+};
+["vol","mins","drop"].forEach(id => document.getElementById(id).oninput = render);
+document.querySelectorAll(".sheetBtn").forEach(b => b.onclick = () => {
+  curSheet = b.dataset.s;
+  document.querySelectorAll(".sheetBtn").forEach(x => x.classList.toggle("active", x === b));
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
