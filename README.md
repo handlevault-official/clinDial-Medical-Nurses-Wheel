@@ -1,8 +1,10 @@
 # ClinDial · Medical & Nursing Wheel
 
+![ClinDial · Medical & Nursing Wheel](./assets/clindial-banner.svg)
+
 A zero-dependency, browser-first nursing and clinical pacing suite built with HTML, CSS, and vanilla JavaScript, plus a lightweight Express static server for hosted previews.
 
-****Live Demo:** [https://handlevault-official.github.io/clinDial-Medical-Nurses-Wheel/](https://handlevault-official.github.io/clinDial-Medical-Nurses-Wheel/)  
+**Live Demo:** [https://handlevault-official.github.io/clinDial-Medical-Nurses-Wheel/](https://handlevault-official.github.io/clinDial-Medical-Nurses-Wheel/)  
 **Repository:** [https://github.com/handlevault-official/clinDial-Medical-Nurses-Wheel](https://github.com/handlevault-official/clinDial-Medical-Nurses-Wheel)
 
 
